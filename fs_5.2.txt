@@ -1,0 +1,112 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const app = express();
+
+app.use(express.json()); // Middleware to parse JSON
+
+//---------------------------------------------
+// 🧠 Model (Mongoose Schema)
+const studentSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  rollNumber: {
+    type: String,
+    required: true,
+    unique: true,
+  },
+  class: {
+    type: String,
+    required: true,
+  },
+  age: {
+    type: Number,
+    min: 3,
+  }
+}, { timestamps: true });
+
+const Student = mongoose.model('Student', studentSchema);
+
+//---------------------------------------------
+// 🎯 Controller
+const studentController = {
+  // Create
+  createStudent: async (req, res) => {
+    try {
+      const student = await Student.create(req.body);
+      res.status(201).json(student);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  },
+
+  // Read All
+  getAllStudents: async (req, res) => {
+    try {
+      const students = await Student.find();
+      res.json(students);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  },
+
+  // Read One
+  getStudentById: async (req, res) => {
+    try {
+      const student = await Student.findById(req.params.id);
+      if (!student) return res.status(404).json({ error: 'Student not found' });
+      res.json(student);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  },
+
+  // Update
+  updateStudent: async (req, res) => {
+    try {
+      const student = await Student.findByIdAndUpdate(
+        req.params.id,
+        req.body,
+        { new: true, runValidators: true }
+      );
+      if (!student) return res.status(404).json({ error: 'Student not found' });
+      res.json(student);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  },
+
+  // Delete
+  deleteStudent: async (req, res) => {
+    try {
+      const student = await Student.findByIdAndDelete(req.params.id);
+      if (!student) return res.status(404).json({ error: 'Student not found' });
+      res.json({ message: 'Student deleted successfully' });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  }
+};
+
+//---------------------------------------------
+// 🛣️ Routes
+app.post('/api/students', studentController.createStudent);
+app.get('/api/students', studentController.getAllStudents);
+app.get('/api/students/:id', studentController.getStudentById);
+app.put('/api/students/:id', studentController.updateStudent);
+app.delete('/api/students/:id', studentController.deleteStudent);
+
+//---------------------------------------------
+// 🚀 MongoDB Connection & Server Start
+mongoose.connect('mongodb://localhost:27017/student_mgmt', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => {
+  console.log('✅ Connected to MongoDB');
+  const PORT = 5000;
+  app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+})
+.catch(err => console.error('❌ MongoDB connection error:', err));
